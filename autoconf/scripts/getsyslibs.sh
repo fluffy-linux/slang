@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # This script parses /etc/ld.so.conf and returns lib and include directories 
 # in a form that JD_CHECK_FOR_LIBRARY can grok.

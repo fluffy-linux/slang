@@ -1,4 +1,4 @@
-#! /bin/sh
+#!/sw/bash/bin/sh
 
 if [ ! -f src/slang.c ] ; then
    echo ERROR: this script must be invoked from the top of the S-Lang distribution

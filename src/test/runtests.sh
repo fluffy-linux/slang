@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 run_test_pgm="./sltest"
 runprefix="$SLTEST_RUN_PREFIX"
