@@ -1,4 +1,4 @@
-#!/usr/bin/env slsh
+#!/sw/slang-slsh/bin/slsh
 
 % This script prints the width and height of one or more jpeg image files.
 if (__argc < 2)

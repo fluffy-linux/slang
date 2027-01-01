@@ -1,4 +1,4 @@
-#! /usr/bin/env slsh
+#!/sw/slang-slsh/bin/slsh
 % Generate a listing of an RPM file
 
 private define pgm_usage ()

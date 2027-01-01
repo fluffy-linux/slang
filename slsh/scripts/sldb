@@ -1,4 +1,4 @@
-#!/usr/bin/env slsh
+#!/sw/slang-slsh/bin/slsh
 
 private define usage ()
 {

@@ -1,4 +1,4 @@
-#!/usr/bin/env slsh
+#!/sw/slang-slsh/bin/slsh
 % This is a simple shell that allows one to interact with an SVN repository
 % in a shell-like manner.
 %

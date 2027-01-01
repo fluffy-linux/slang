@@ -1,4 +1,4 @@
-#! /usr/bin/env slsh
+#!/sw/slang-slsh/bin/slsh
 % -*- mode: slang -*-
 _debug_info = 1;
 

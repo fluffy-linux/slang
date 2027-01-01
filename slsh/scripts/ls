@@ -1,4 +1,4 @@
-#!/usr/bin/env slsh
+#!/sw/slang-slsh/bin/slsh
 %_debug_info = 1;
 % A simple ls designed primarily for windows.
 
