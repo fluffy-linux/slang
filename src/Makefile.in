@@ -150,7 +150,9 @@ UPDATE_VERSION_SCRIPT = $(HOME)/bin/update_changes_version
 #---------------------------------------------------------------------------
 all: static elf
 static: $(OBJDIR_TSTAMP) $(CONFIG_H) $(OBJDIR_NORMAL_LIB) $(OTHERSTUFF)
-elf: $(ELFDIR_TSTAMP) $(CONFIG_H) $(ELFDIR_ELF_LIB)
+elf: $(ELFDIR_TSTAMP) $(CONFIG_H) $(ELFDIR_ELF_LIB) $(ELFDIR)/libslang-shell.so
+$(ELFDIR)/libslang-shell.so: $(ELFDIR_TSTAMP) slshell.c
+	$(ELF_CC) $(ELF_CFLAGS) -shared -o $@ slshell.c $(LDFLAGS)
 
 $(OBJDIR_NORMAL_LIB): $(OBJDIR_TSTAMP) $(CONFIG_H) $(OBJS)
 	-$(RM) $(OBJDIR_NORMAL_LIB)
@@ -208,6 +210,7 @@ install-elf-and-links: $(DEST_LIBDIR)
 	-$(RM) $(DEST_LIBDIR)/$(ELFLIB_MAJOR)
 	@echo installing $(ELFLIB_BUILD_NAME) in $(DEST_LIBDIR)
 	$(INSTALL) $(ELFDIR_ELF_LIB) $(DEST_LIBDIR)/
+	$(INSTALL) $(ELFDIR)/libslang-shell.so $(DEST_LIBDIR)/
 	-cd $(DEST_LIBDIR) && $(LN) $(ELFLIB_BUILD_NAME) $(ELFLIB_MAJOR)
 	-cd $(DEST_LIBDIR) && $(LN) $(ELFLIB_MAJOR) $(ELFLIB)
 	@echo ""

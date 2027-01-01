@@ -335,7 +335,11 @@ static int pclose_fun (FILE *fp)
 
 static FILE *popen_fun (char *file, char *mode)
 {
-   return popen (file, mode);
+   FILE *(*run_popen) (SLCONST char *, SLCONST char *);
+
+   if (NULL == (*(VOID_STAR *)&run_popen = _pSLshell_function ("slshell_popen")))
+     return NULL;
+   return (*run_popen) (file, mode);
 }
 
 static void stdio_popen (char *file, char *mode)

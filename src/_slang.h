@@ -1408,6 +1408,7 @@ extern int (*_pSLprep_eval_hook) (SLFUTURE_CONST char *);
 extern int _pSLsecure_issetugid (void);
 extern char *_pSLsecure_getenv (SLCONST char *);
 extern char *_pSLpath_find_file_in_dir (SLCONST char *dir, SLCONST char *name);
+extern VOID_STAR _pSLshell_function (SLCONST char *name);
 
 /* Error Handling */
 extern int _pSLang_init_exceptions (void);

@@ -30,6 +30,7 @@ USA.
 # include <sys/wait.h>
 #endif
 
+#include <dlfcn.h>
 #include <errno.h>
 
 #include "slang.h"
@@ -198,6 +199,39 @@ int SLsystem_intr (SLFUTURE_CONST char *cmd)
 }
 
 #else
+/* What runs commands by the shell is a library of its own (slshell.c),
+ * opened when the first command is to be run: it alone needs a shell.
+ */
+/* https://uapi-group.org/specifications/specs/elf_dlopen_metadata/ */
+#define SHELL_NOTE "[{\"feature\":\"shell\"," \
+   "\"description\":\"Run commands: system and popen\"," \
+   "\"priority\":\"recommended\",\"soname\":[\"libslang-shell.so\"]}]"
+static SLCONST struct
+{
+   unsigned int namesz, descsz, type;
+   char vendor[4];
+   char json[sizeof (SHELL_NOTE)];
+}
+Shell_Note __attribute__((used, aligned (4), section (".note.dlopen"))) =
+{
+   4, sizeof (SHELL_NOTE), 0x407c0c0a, "FDO", SHELL_NOTE
+};
+
+/* Returns a function of that library, or NULL with an error set. */
+VOID_STAR _pSLshell_function (SLCONST char *name)
+{
+   static void *lib;
+   void *f;
+
+   if (((lib == NULL) && (NULL == (lib = dlopen ("libslang-shell.so", RTLD_NOW))))
+       || (NULL == (f = dlsym (lib, name))))
+     {
+	_pSLang_verror (SL_RunTime_Error, "Unable to run commands: %s", dlerror ());
+	return NULL;
+     }
+   return f;
+}
+
 static int system_internal (SLFUTURE_CONST char *cmd, int do_sigint)
 {
 #ifdef SLANG_POSIX_SIGNALS
@@ -214,6 +248,10 @@ static int system_internal (SLFUTURE_CONST char *cmd, int do_sigint)
    sigset_t child_mask, save_mask;
 # endif
 
+   void (*run_shell) (SLCONST char *);
+
+   if (NULL == (*(VOID_STAR *)&run_shell = _pSLshell_function ("slshell_exec")))
+     return (cmd == NULL) ? 0 : -1;
    if (cmd == NULL) return 1;
 
    ignore.sa_handler = SIG_IGN;
@@ -272,7 +310,7 @@ static int system_internal (SLFUTURE_CONST char *cmd, int do_sigint)
 	(void) sigprocmask (SIG_SETMASK, &save_mask, NULL);
 # endif
 
-	execl ("/bin/sh", "sh", "-c", cmd, (char *)NULL);
+	(*run_shell) (cmd);
 	_exit (127);
      }
    else
