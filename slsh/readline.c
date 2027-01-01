@@ -39,6 +39,7 @@ USA.
 #include "slsh.h"
 
 #include <signal.h>
+#include <termios.h>
 #include <errno.h>
 
 #ifndef USE_GNU_READLINE
@@ -333,6 +334,7 @@ static char *read_with_no_readline (char *prompt, int noecho)
 {
    char *line;
 #ifdef REAL_UNIX_SYSTEM
+   struct termios tty, noecho_tty;
    int stdin_is_noecho = 0;
 #endif
    char buf[1024];
@@ -342,9 +344,11 @@ static char *read_with_no_readline (char *prompt, int noecho)
    if (noecho)
      {
 #ifdef REAL_UNIX_SYSTEM
-	if (isatty (fileno(stdin)))
+	if (0 == tcgetattr (fileno(stdin), &tty))
 	  {
-	     (void) SLsystem ("stty -echo");   /* yuk */
+	     noecho_tty = tty;
+	     noecho_tty.c_lflag &= ~ECHO;
+	     (void) tcsetattr (fileno(stdin), TCSADRAIN, &noecho_tty);
 	     stdin_is_noecho = 1;
 	  }
 #endif
@@ -369,7 +373,7 @@ static char *read_with_no_readline (char *prompt, int noecho)
      }
 #ifdef REAL_UNIX_SYSTEM
    if (stdin_is_noecho)
-     (void) SLsystem ("stty echo");
+     (void) tcsetattr (fileno(stdin), TCSADRAIN, &tty);
 #endif
    if (line == NULL)
      return NULL;
