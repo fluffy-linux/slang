@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,
 USA.
 */
 
+#define _GNU_SOURCE 1		       /* GLOB_PATHS */
 #include "slinclud.h"
 
 #ifdef HAVE_IO_H
@@ -32,6 +33,7 @@ USA.
 #include <time.h>
 
 #include <errno.h>
+#include <glob.h>
 #include <string.h>
 
 #include "slang.h"
@@ -520,6 +522,33 @@ static int is_relatively_absolute (SLFUTURE_CONST char *file)
 #endif
 }
 
+/* Returns the first file called NAME in the directory DIR, which may stand
+ * for one of every package: a component that is "*", as in execvp's PATH
+ * (glibc's GLOB_PATHS).
+ */
+char *_pSLpath_find_file_in_dir (SLCONST char *dir, SLCONST char *name)
+{
+   glob_t g;
+   char *pattern, *file = NULL;
+   size_t i, len = strlen (dir) + strlen (name) + 4;
+
+   if (NULL == (pattern = (char *)SLmalloc (len)))
+     return NULL;
+   (void) SLsnprintf (pattern, len, "{%s}/%s", dir, name);
+
+   if (0 == glob (pattern, GLOB_PATHS, NULL, &g))
+     {
+	for (i = 0; (i < g.gl_pathc) && (file == NULL); i++)
+	  {
+	     if (1 == SLpath_file_exists (g.gl_pathv[i]))
+	       file = SLmake_string (g.gl_pathv[i]);
+	  }
+	globfree (&g);
+     }
+   SLfree (pattern);
+   return file;
+}
+
 char *SLpath_find_file_in_path (SLFUTURE_CONST char *path, SLFUTURE_CONST char *name)
 {
    unsigned int max_path_len;
@@ -573,19 +602,11 @@ char *SLpath_find_file_in_path (SLFUTURE_CONST char *path, SLFUTURE_CONST char *
 	if (*dir == 0)
 	  continue;
 
-	if (NULL == (file = SLpath_dircat (dir, name)))
-	  {
-	     SLfree (dir);
-	     return NULL;
-	  }
-
-	if (1 == SLpath_file_exists (file))
+	if (NULL != (file = _pSLpath_find_file_in_dir (dir, name)))
 	  {
 	     SLfree (dir);
 	     return file;
 	  }
-
-	SLfree (file);
      }
 
    SLfree (dir);

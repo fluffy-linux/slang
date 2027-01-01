@@ -427,22 +427,25 @@ return_failure:
 
 static FILE *try_open_tidir (SLterminfo_Type *ti, const char *tidir, const char *term)
 {
-   char file[1024];
+   char name[1024];
+   char *file;
+   FILE *fp = NULL;
 
-   if (sizeof (file) > strlen (tidir) + 5 + strlen (term))
+   if (sizeof (name) <= strlen (term) + 4)
+     return NULL;
+
+   sprintf (name, "%c/%s", *term, term);
+   if (NULL == (file = _pSLpath_find_file_in_dir (tidir, name)))
      {
-	FILE *fp;
-
-	sprintf (file, "%s/%c/%s", tidir, *term, term);
-	if (NULL != (fp = open_terminfo (file, ti)))
-	  return fp;
-
-	sprintf (file, "%s/%02x/%s", tidir, (unsigned char)*term, term);
-	if (NULL != (fp = open_terminfo (file, ti)))
-	  return fp;
+	sprintf (name, "%02x/%s", (unsigned char)*term, term);
+	file = _pSLpath_find_file_in_dir (tidir, name);
      }
-
-   return NULL;
+   if (file != NULL)
+     {
+	fp = open_terminfo (file, ti);
+	SLfree (file);
+     }
+   return fp;
 }
 
 static FILE *try_open_env (SLterminfo_Type *ti, const char *term, const char *envvar)

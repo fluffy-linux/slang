@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,
 USA.
 */
 
+#define _GNU_SOURCE 1		       /* GLOB_PATHS */
 #include "config.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +35,7 @@ USA.
 #endif
 #include <string.h>
 #include <signal.h>
+#include <glob.h>
 #include <slang.h>
 
 #ifdef SLSYSWRAP
@@ -372,15 +374,23 @@ static int load_startup_file (const char *pgm, int is_interactive)
    if (NULL == dir)
      {
 #ifdef SLSH_CONF_DIR
-	dir = SLSH_CONF_DIR;
-	if (dir != NULL)
+	/* A search list (glibc's GLOB_PATHS): the package's own file,
+	 * then the administrator's.
+	 */
+	glob_t g;
+	size_t i;
+
+	status = 0;
+	if (0 == glob ("{" SLSH_CONF_DIR "}/" SLSHRC_FILE, GLOB_PATHS, NULL, &g))
 	  {
-	     status = try_to_load_file (dir, (char *)SLSHRC_FILE, NULL);
-	     if (status == -1)
-	       return -1;
-	     if (status == 1)
-	       return 0;
+	     for (i = 0; (i < g.gl_pathc) && (status != -1); i++)
+	       status = try_to_load_file ("/", g.gl_pathv[i], NULL);
+	     globfree (&g);
 	  }
+	if (status == -1)
+	  return -1;
+	if (status == 1)
+	  return 0;
 #endif
 
 #ifdef __WIN32__
@@ -411,12 +421,6 @@ static int setup_paths (const char *pgm)
 #ifdef SLSH_PATH
    libpath = SLSH_PATH;
 #endif
-
-   if (libpath != NULL)
-     {
-	if (2 != SLpath_file_exists (libpath))
-	  libpath = NULL;
-     }
 
    if (libpath == NULL)
      {
